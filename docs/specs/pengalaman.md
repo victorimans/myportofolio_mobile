@@ -1,8 +1,8 @@
 # Spesifikasi Formulir Pengalaman
 
 **Status dokumen:** Selesai  
-**Status implementasi:** Halaman Formulir Baru selesai; navigasi dan dialog ringkasan belum dimulai  
-**Ruang lingkup:** Spesifikasi fitur; halaman formulir dan validasi input telah diimplementasikan.
+**Status implementasi:** Halaman Formulir Baru dan navigasi selesai; dialog ringkasan belum dimulai  
+**Ruang lingkup:** Spesifikasi fitur; halaman formulir, validasi input, dan navigasi telah diimplementasikan.
 
 ## 1. Tujuan
 
@@ -81,11 +81,11 @@ Daftar ini adalah perkiraan berdasarkan struktur repository saat spesifikasi dis
 - [x] Tambahkan input sesuai model Pengalaman beserta validasi wajib, panjang teks, dan aturan tanggal.
 - [x] Gunakan `Scaffold`/`AppBar` yang konsisten dan tata letak yang tetap dapat digulir pada layar sempit atau saat keyboard tampil.
 
-### Navigasi dari Halaman Utama dan Drawer — belum dimulai
+### Navigasi dari Halaman Utama dan Drawer — selesai
 
-- [ ] Tambahkan kartu aksi yang membuka formulir dengan `Navigator.push()`.
-- [ ] Tambahkan opsi Pengalaman pada drawer yang sama; pertahankan Home dan Add Project.
-- [ ] Pastikan drawer tersedia pada halaman formulir, opsi Home kembali ke halaman utama, dan tombol kembali perangkat tetap berfungsi.
+- [x] Tambahkan kartu aksi yang membuka formulir dengan `Navigator.push()`.
+- [x] Tambahkan opsi Pengalaman pada drawer yang sama; pertahankan Home dan Add Project.
+- [x] Pastikan drawer tersedia pada halaman formulir, opsi Home kembali ke halaman utama, dan tombol kembali perangkat tetap berfungsi.
 
 ### Validasi dan Dialog Ringkasan — belum dimulai
 
