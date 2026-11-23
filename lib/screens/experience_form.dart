@@ -16,6 +16,47 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _ongoing = false;
+  final Map<String, String> _textValues = {};
+
+  void _showSummary() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    _formKey.currentState!.save();
+    final location = _textValues['Lokasi'] ?? '';
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ringkasan Pengalaman'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Posisi/Jabatan: ${_textValues['Posisi/Jabatan']}'),
+              Text(
+                'Perusahaan/Organisasi: ${_textValues['Perusahaan/Organisasi']}',
+              ),
+              Text(
+                'Lokasi: ${location.isEmpty ? 'Tidak dicantumkan' : location}',
+              ),
+              Text(
+                'Tanggal mulai: ${MaterialLocalizations.of(context).formatFullDate(_startDate!)}',
+              ),
+              Text(
+                'Tanggal selesai: ${_ongoing ? 'Masih berlangsung' : MaterialLocalizations.of(context).formatFullDate(_endDate!)}',
+              ),
+              Text('Deskripsi: ${_textValues['Deskripsi']}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -84,6 +125,7 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
       padding: const EdgeInsets.all(8.0),
       child: TextFormField(
         maxLines: maxLines,
+        onSaved: (value) => _textValues[label] = value?.trim() ?? '',
         decoration: InputDecoration(
           labelText: label,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(5.0)),
@@ -158,7 +200,7 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                       backgroundColor: Colors.indigo,
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: () => _formKey.currentState?.validate(),
+                    onPressed: _showSummary,
                     child: const Text('Simpan'),
                   ),
                 ),
