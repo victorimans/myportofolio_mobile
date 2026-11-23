@@ -1,8 +1,8 @@
 # Spesifikasi Formulir Pengalaman
 
 **Status dokumen:** Selesai  
-**Status implementasi:** Belum dimulai  
-**Ruang lingkup:** Spesifikasi fitur; belum ada perubahan kode aplikasi.
+**Status implementasi:** Halaman Formulir Baru selesai; navigasi dan dialog ringkasan belum dimulai  
+**Ruang lingkup:** Spesifikasi fitur; halaman formulir dan validasi input telah diimplementasikan.
 
 ## 1. Tujuan
 
@@ -75,11 +75,11 @@ Daftar ini adalah perkiraan berdasarkan struktur repository saat spesifikasi dis
 
 ## 6. Progress checklist
 
-### Halaman Formulir Baru — belum dimulai
+### Halaman Formulir Baru — selesai
 
-- [ ] Buat halaman Pengalaman tersendiri di `lib/screens/` menggunakan `StatefulWidget`, `Form`, dan `GlobalKey<FormState>`.
-- [ ] Tambahkan input sesuai model Pengalaman beserta validasi wajib, panjang teks, dan aturan tanggal.
-- [ ] Gunakan `Scaffold`/`AppBar` yang konsisten dan tata letak yang tetap dapat digulir pada layar sempit atau saat keyboard tampil.
+- [x] Buat halaman Pengalaman tersendiri di `lib/screens/` menggunakan `StatefulWidget`, `Form`, dan `GlobalKey<FormState>`.
+- [x] Tambahkan input sesuai model Pengalaman beserta validasi wajib, panjang teks, dan aturan tanggal.
+- [x] Gunakan `Scaffold`/`AppBar` yang konsisten dan tata letak yang tetap dapat digulir pada layar sempit atau saat keyboard tampil.
 
 ### Navigasi dari Halaman Utama dan Drawer — belum dimulai
 
