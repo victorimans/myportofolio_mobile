@@ -31,6 +31,87 @@ Future<void> pickDate(WidgetTester tester, String label, String date) async {
 
 void main() {
   testWidgets(
+    'ringkasan pengalaman berlangsung menampilkan lokasi kosong dan status',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: ExperienceFormPage()));
+      await tester.enterText(field('Posisi/Jabatan'), 'Relawan');
+      await tester.enterText(field('Perusahaan/Organisasi'), 'Komunitas B');
+      await tester.enterText(field('Lokasi'), '   ');
+      await tester.enterText(field('Deskripsi'), 'Mengajar.');
+      await pickDate(tester, 'Tanggal mulai', '01/10/2020');
+      await tester.ensureVisible(find.text('Masih berlangsung'));
+      await tester.tap(find.text('Masih berlangsung'));
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Lokasi: Tidak dicantumkan'), findsOneWidget);
+      expect(find.text('Tanggal selesai: Masih berlangsung'), findsOneWidget);
+    },
+  );
+
+  testWidgets('input tidak valid tidak membuka dialog ringkasan', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ExperienceFormPage()));
+    await save(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Posisi/Jabatan tidak boleh kosong!'), findsOneWidget);
+    expect(find.text('Tanggal mulai wajib dipilih!'), findsOneWidget);
+    await tester.enterText(field('Posisi/Jabatan'), 'Pengembang');
+    await tester.enterText(field('Perusahaan/Organisasi'), 'Organisasi A');
+    await tester.enterText(field('Deskripsi'), 'x' * 1001);
+    await pickDate(tester, 'Tanggal mulai', '02/20/2020');
+    await pickDate(tester, 'Tanggal selesai', '01/10/2020');
+    await save(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Deskripsi maksimal 1000 karakter!'), findsOneWidget);
+    expect(
+      find.text('Tanggal selesai tidak boleh sebelum tanggal mulai!'),
+      findsOneWidget,
+    );
+  });
+  testWidgets(
+    'Simpan menampilkan seluruh isian valid dan Tutup mempertahankan formulir',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: ExperienceFormPage()));
+      await tester.enterText(field('Posisi/Jabatan'), '  Pengembang  ');
+      await tester.enterText(
+        field('Perusahaan/Organisasi'),
+        '  Organisasi A  ',
+      );
+      await tester.enterText(field('Lokasi'), '  Jakarta  ');
+      await tester.enterText(
+        field('Deskripsi'),
+        '  Membangun aplikasi portofolio.  ',
+      );
+      await pickDate(tester, 'Tanggal mulai', '01/10/2020');
+      await pickDate(tester, 'Tanggal selesai', '02/20/2020');
+      await save(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      for (final text in [
+        'Posisi/Jabatan: Pengembang',
+        'Perusahaan/Organisasi: Organisasi A',
+        'Lokasi: Jakarta',
+        'Tanggal mulai: Friday, January 10, 2020',
+        'Tanggal selesai: Thursday, February 20, 2020',
+        'Deskripsi: Membangun aplikasi portofolio.',
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(text),
+          ),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Form Pengalaman'), findsOneWidget);
+      expect(find.text('  Pengembang  '), findsOneWidget);
+    },
+  );
+  testWidgets(
     'seluruh isian dan Simpan terjangkau pada layar sempit dengan keyboard',
     (tester) async {
       tester.view.physicalSize = const Size(320, 480);
