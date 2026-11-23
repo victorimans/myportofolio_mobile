@@ -95,5 +95,7 @@ Daftar ini adalah perkiraan berdasarkan struktur repository saat spesifikasi dis
 
 ### Kualitas Kode dan Repositori — belum dimulai
 
-- [ ] Uji akses melalui kartu dan drawer, input valid/tidak valid, serta navigasi kembali ke halaman utama.
-- [ ] Jalankan `flutter analyze` dari direktori utama dan selesaikan semua temuan analisis.
+- [x] Uji akses melalui kartu dan drawer, input valid/tidak valid, serta navigasi kembali ke halaman utama.
+- [x] Jalankan `flutter analyze` dari direktori utama dan selesaikan semua temuan analisis.
+- [x] Memperbarui README.md dengan jawaban reflektif dan keterangan penggunaan AI sesuai ketentuan tugas.
+- [x] Melakukan git add, git commit, dan git push ke repositori GitHub publik yang sama dengan Tugas 7.
