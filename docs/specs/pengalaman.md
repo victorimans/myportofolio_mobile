@@ -1,8 +1,8 @@
 # Spesifikasi Formulir Pengalaman
 
 **Status dokumen:** Selesai  
-**Status implementasi:** Halaman Formulir Baru dan navigasi selesai; dialog ringkasan belum dimulai  
-**Ruang lingkup:** Spesifikasi fitur; halaman formulir, validasi input, dan navigasi telah diimplementasikan.
+**Status implementasi:** Halaman Formulir Baru, navigasi, serta validasi dan dialog ringkasan selesai; checklist kualitas belum selesai  
+**Ruang lingkup:** Spesifikasi fitur; halaman formulir, validasi input, navigasi, dan dialog ringkasan telah diimplementasikan tanpa penyimpanan permanen.
 
 ## 1. Tujuan
 
@@ -87,11 +87,11 @@ Daftar ini adalah perkiraan berdasarkan struktur repository saat spesifikasi dis
 - [x] Tambahkan opsi Pengalaman pada drawer yang sama; pertahankan Home dan Add Project.
 - [x] Pastikan drawer tersedia pada halaman formulir, opsi Home kembali ke halaman utama, dan tombol kembali perangkat tetap berfungsi.
 
-### Validasi dan Dialog Ringkasan — belum dimulai
+### Validasi dan Dialog Ringkasan — selesai
 
-- [ ] Tombol Simpan memanggil `FormState.validate()` dan menampilkan kesalahan pada input yang tidak valid.
-- [ ] Setelah semua input valid, tampilkan seluruh isian dalam `AlertDialog` melalui `showDialog()`.
-- [ ] Sediakan tombol Tutup atau OK untuk kembali ke formulir.
+- [x] Tombol Simpan memanggil `FormState.validate()` dan menampilkan kesalahan pada input yang tidak valid.
+- [x] Setelah semua input valid, tampilkan seluruh isian dalam `AlertDialog` melalui `showDialog()`.
+- [x] Sediakan tombol Tutup atau OK untuk kembali ke formulir.
 
 ### Kualitas Kode dan Repositori — belum dimulai
 
