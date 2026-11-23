@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
 class ExperienceFormPage extends StatefulWidget {
   const ExperienceFormPage({super.key});
@@ -107,6 +109,21 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
         title: const Center(child: Text('Form Pengalaman')),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
+      ),
+      drawer: LeftDrawer(
+        onHomeTap: () {
+          Navigator.popUntil(context, (route) => route.isFirst);
+        },
+        onExperienceTap: () => Navigator.pop(context),
+        onAddProjectTap: () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => const ProjectFormPage(),
+            ),
+          );
+        },
       ),
       body: Form(
         key: _formKey,

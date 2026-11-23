@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
 class ProjectFormPage extends StatefulWidget {
@@ -38,6 +39,15 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
           Navigator.popUntil(context, (route) => route.isFirst);
         },
         onAddProjectTap: () => Navigator.pop(context),
+        onExperienceTap: () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => const ExperienceFormPage(),
+            ),
+          );
+        },
       ),
       body: Form(
         key: _formKey,
