@@ -23,6 +23,8 @@ class ApiClient {
   final http.Client _client;
   final String baseUrl;
 
+  void close() => _client.close();
+
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
   Future<List<Project>> getProjects() async {
