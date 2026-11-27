@@ -88,12 +88,15 @@ class ApiClient {
 
   Future<Project> createProject(
     Project project, {
-    // Retained for source compatibility. Project endpoints ignore token auth.
-    String? token,
+    required String token,
   }) async {
     final response = await _client.post(
       _uri('/api/v1/projects/'),
-      headers: _projectHeaders(write: true),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
       body: jsonEncode(project.toJson()),
     );
     _ensureSuccess(response);
