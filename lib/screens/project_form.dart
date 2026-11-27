@@ -108,7 +108,13 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not create project (${error.statusCode}).'),
+            content: Text(
+              error.statusCode == 403
+                  ? 'Creating projects requires a superuser session and CSRF. '
+                        'Token login alone is not sufficient.'
+                  : 'Could not create project (${error.statusCode}): '
+                        '${error.message}',
+            ),
           ),
         );
       }
@@ -167,8 +173,8 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
             ),
             _textField(
               controller: _projectUrlController,
-              label: 'Project URL',
-              validator: _validateUrl,
+              label: 'Project URL (Optional)',
+              validator: (value) => _validateUrl(value, optional: true),
               keyboardType: TextInputType.url,
             ),
             _textField(

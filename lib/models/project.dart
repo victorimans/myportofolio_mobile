@@ -10,8 +10,11 @@ class Project {
     required this.title,
     required this.description,
     required this.techStack,
-    required this.projectUrl,
+    this.projectUrl = '',
     this.projectImageUrl = '',
+    this.starCount = 0,
+    this.isStarred = false,
+    this.starredByNames = '',
   });
 
   factory Project.fromJson(Map<String, dynamic> json) =>
@@ -22,9 +25,17 @@ class Project {
   final String title;
   final String description;
   final String techStack;
+  @JsonKey(defaultValue: '')
   final String projectUrl;
   @JsonKey(defaultValue: '')
   final String projectImageUrl;
+
+  @JsonKey(defaultValue: 0, includeToJson: false)
+  final int starCount;
+  @JsonKey(defaultValue: false, includeToJson: false)
+  final bool isStarred;
+  @JsonKey(defaultValue: '', includeToJson: false)
+  final String starredByNames;
 
   Map<String, dynamic> toJson() => _$ProjectToJson(this);
 }
