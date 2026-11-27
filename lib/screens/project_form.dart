@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/project.dart';
-import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/screens/blog_post_form.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
@@ -134,12 +134,12 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
       drawer: LeftDrawer(
         onHomeTap: () => Navigator.popUntil(context, (route) => route.isFirst),
         onAddProjectTap: () => Navigator.pop(context),
-        onExperienceTap: () {
+        onBlogPostTap: () {
           Navigator.pop(context);
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (context) => const ExperienceFormPage(),
+              builder: (context) => const BlogPostFormPage(),
             ),
           );
         },

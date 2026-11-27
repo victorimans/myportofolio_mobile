@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/blog_post.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
@@ -50,7 +51,7 @@ class ApiClient {
     if (write && session == null) {
       throw const ApiException(
         403,
-        'Project changes require session authentication and CSRF. '
+        'Project and blog changes require session authentication and CSRF. '
         'A DRF login token alone is not supported by this endpoint.',
       );
     }
@@ -132,11 +133,11 @@ class ApiClient {
       _uri('/api/v1/projects/${Uri.encodeComponent(id)}/'),
       headers: _projectHeaders(write: true),
       body: jsonEncode({
-        if (title != null) 'title': title,
-        if (description != null) 'description': description,
-        if (techStack != null) 'tech_stack': techStack,
-        if (projectUrl != null) 'project_url': projectUrl,
-        if (projectImageUrl != null) 'project_image_url': projectImageUrl,
+        'title': ?title,
+        'description': ?description,
+        'tech_stack': ?techStack,
+        'project_url': ?projectUrl,
+        'project_image_url': ?projectImageUrl,
       }),
     );
     return _projectResponse(response);
@@ -162,6 +163,106 @@ class ApiClient {
   Project _projectResponse(http.Response response) {
     _ensureSuccess(response);
     return Project.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  Future<List<BlogPost>> getBlogPosts({String? title}) async {
+    final query = title?.trim();
+    final response = await _client.get(
+      _uri('/api/v1/blog-posts/').replace(
+        queryParameters: query == null || query.isEmpty
+            ? null
+            : {'title': query},
+      ),
+      headers: _projectHeaders(),
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded
+        .map((item) => BlogPost.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<BlogPost> getBlogPost(int id) async {
+    final response = await _client.get(
+      _uri('/api/v1/blog-posts/$id/'),
+      headers: _projectHeaders(),
+    );
+    return _blogPostResponse(response);
+  }
+
+  Future<BlogPost> createBlogPost(BlogPost post) async {
+    final response = await _client.post(
+      _uri('/api/v1/blog-posts/'),
+      headers: _projectHeaders(write: true),
+      body: jsonEncode(post.toJson()),
+    );
+    return _blogPostResponse(response);
+  }
+
+  /// Replaces all writable fields (PUT). Server-owned fields are excluded.
+  Future<BlogPost> updateBlogPost(int id, BlogPost post) async {
+    final response = await _client.put(
+      _uri('/api/v1/blog-posts/$id/'),
+      headers: _projectHeaders(write: true),
+      body: jsonEncode(post.toJson()),
+    );
+    return _blogPostResponse(response);
+  }
+
+  static const Object _unsetPictureLink = Object();
+
+  /// Updates only supplied fields. Pass `pictureLink: null` to clear the image;
+  /// omitting it leaves the current image unchanged. Empty strings are allowed.
+  Future<BlogPost> patchBlogPost(
+    int id, {
+    String? title,
+    String? content,
+    String? category,
+    Object? pictureLink = _unsetPictureLink,
+  }) async {
+    if (!identical(pictureLink, _unsetPictureLink) &&
+        pictureLink != null &&
+        pictureLink is! String) {
+      throw ArgumentError.value(
+        pictureLink,
+        'pictureLink',
+        'Must be a string or null',
+      );
+    }
+    final response = await _client.patch(
+      _uri('/api/v1/blog-posts/$id/'),
+      headers: _projectHeaders(write: true),
+      body: jsonEncode({
+        'title': ?title,
+        'content': ?content,
+        'category': ?category,
+        if (!identical(pictureLink, _unsetPictureLink))
+          'picture_link': pictureLink,
+      }),
+    );
+    return _blogPostResponse(response);
+  }
+
+  Future<void> deleteBlogPost(int id) async {
+    final response = await _client.delete(
+      _uri('/api/v1/blog-posts/$id/'),
+      headers: _projectHeaders(write: true),
+    );
+    _ensureSuccess(response);
+  }
+
+  Future<BlogPost> toggleBlogPostStar(int id) async {
+    final response = await _client.post(
+      _uri('/api/v1/blog-post/$id/star/'),
+      headers: _projectHeaders(write: true),
+    );
+    return _blogPostResponse(response);
+  }
+
+  BlogPost _blogPostResponse(http.Response response) {
+    _ensureSuccess(response);
+    return BlogPost.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   Future<String> obtainToken(String username, String password) async {

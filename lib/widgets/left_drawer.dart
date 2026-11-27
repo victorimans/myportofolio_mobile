@@ -8,12 +8,12 @@ class LeftDrawer extends StatelessWidget {
     super.key,
     required this.onHomeTap,
     required this.onAddProjectTap,
-    required this.onExperienceTap,
+    required this.onBlogPostTap,
   });
 
   final VoidCallback onHomeTap;
   final VoidCallback onAddProjectTap;
-  final VoidCallback onExperienceTap;
+  final VoidCallback onBlogPostTap;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class LeftDrawer extends StatelessWidget {
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'Explore personal projects and experiences!',
+                    'Explore personal projects and blog posts!',
                     style: TextStyle(fontSize: 15, color: Colors.white),
                   ),
                 ],
@@ -67,9 +67,9 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.work_outline),
-            title: const Text('Pengalaman'),
-            onTap: onExperienceTap,
+            leading: const Icon(Icons.article_outlined),
+            title: const Text('Blog Post'),
+            onTap: onBlogPostTap,
           ),
           if (!isLoggedIn)
             ListTile(

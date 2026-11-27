@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/screens/blog_post_form.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
@@ -15,7 +15,7 @@ class MyHomePage extends StatelessWidget {
     ItemHomepage("Lihat Proyek", Icons.folder, Colors.blue),
     ItemHomepage("Tambah Proyek", Icons.add_circle, Colors.green),
     ItemHomepage("Logout", Icons.logout, Colors.red),
-    ItemHomepage("Pengalaman", Icons.work_outline, Colors.indigo),
+    ItemHomepage("Blog Post", Icons.article_outlined, Colors.indigo),
   ];
 
   @override
@@ -33,12 +33,12 @@ class MyHomePage extends StatelessWidget {
       ),
       drawer: LeftDrawer(
         onHomeTap: () => Navigator.pop(context),
-        onExperienceTap: () {
+        onBlogPostTap: () {
           Navigator.pop(context);
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (context) => const ExperienceFormPage(),
+              builder: (context) => const BlogPostFormPage(),
             ),
           );
         },
