@@ -1,20 +1,33 @@
-# Spesifikasi BlogPost
+# Spesifikasi Tugas Mobile: BlogPost
 
-**Status dokumen:** Siap menjadi acuan implementasi
-**Status implementasi:** Belum diimplementasikan pada aplikasi mobile
-**Ruang lingkup:** Menggantikan fitur Pengalaman pada aplikasi mobile dengan fitur Blog yang membaca dan mengelola BlogPost melalui API DRF. Dokumen ini tidak mengubah backend atau kontrak API.
+**Status dokumen:** Acuan checklist implementasi minimum tugas
+**Status implementasi:** Parsial; ada model dan scaffold integrasi API, tetapi alur BlogPost end-to-end belum selesai
+**Ruang lingkup:** Checklist tugas untuk model JSON/code generation, GET dan POST BlogPost, layar daftar dan detail, formulir create terautentikasi, CI/CD, README, dan publikasi perubahan. Edit, hapus, dan star bukan bagian dari tugas minimum ini.
+
+> Dokumen ini adalah spesifikasi target, bukan laporan bahwa semua butir sudah selesai. Checklist hanya boleh dicentang setelah implementasi atau verifikasinya benar-benar dilakukan.
 
 ## 1. Tujuan dan batas fitur
 
-Aplikasi mobile menyediakan bagian **Blog** untuk membaca tulisan portofolio dan, bagi pengguna yang berhak, membuat, mengedit, menghapus, atau memberi/mencabut star pada BlogPost. Blog menggantikan fitur Pengalaman pada kartu menu utama dan drawer mobile. Fitur Project yang sudah ada tetap dipertahankan.
+Aplikasi mobile menyediakan alur BlogPost yang mengambil daftar tulisan dari backend Django REST Framework (DRF), menampilkan detail tulisan, dan memungkinkan pengguna yang terautentikasi serta memiliki izin membuat BlogPost baru.
 
-BlogPost adalah tulisan dengan judul, isi, kategori, tautan gambar opsional, dan waktu pembuatan dari server. BlogPost berbeda dari catatan Pengalaman kerja dan dari Project.
+Tugas ini memakai endpoint `/api/v1/blog-posts/` dan menggantikan fitur Pengalaman di aplikasi mobile dengan alur BlogPost. Fitur Project yang sudah ada tetap dipertahankan.
 
-Fitur baca bersifat publik. API backend juga menyediakan operasi tulis dan star, tetapi operasi tersebut memerlukan session authentication dan CSRF. Endpoint login token DRF yang saat ini tersedia tidak cukup untuk operasi itu. Penyediaan session/CSRF pada mobile merupakan prasyarat integrasi di luar ruang lingkup implementasi fitur ini; jangan menganggap operasi mutasi siap hanya karena pengguna memiliki token.
+Batas minimum tugas:
 
-## 2. Model BlogPost dan kontrak data
+- model BlogPost dan serialisasi JSON;
+- membaca daftar BlogPost melalui GET;
+- menampilkan daftar dengan loading, error/retry, empty, dan refresh;
+- menampilkan detail entri yang dipilih;
+- membuka daftar dari kartu halaman utama dan `LeftDrawer`;
+- melindungi form dan pengiriman POST dengan `ensureLoggedIn(context)` serta token di `AuthState`;
+- menangani error API termasuk status `401`;
+- memenuhi checklist CI/CD dan README pada bagian berikut.
 
-Representasi response API:
+Operasi edit, hapus, dan star, serta perubahan kontrak/backend selain dukungan TokenAuthentication yang sudah tersedia, berada di luar ruang lingkup tugas minimum ini.
+
+## 2. Kontrak BlogPost DRF
+
+### 2.1 Field response
 
 ```json
 {
@@ -29,202 +42,272 @@ Representasi response API:
 }
 ```
 
-| Field | Tipe/domain | Aturan dan sumber nilai |
+| Field | Tipe Dart yang disarankan | Aturan |
 |---|---|---|
-| `id` | Integer | Dibuat oleh server; read-only. |
-| `title` | String | Wajib setelah spasi tepi dipangkas dan tag HTML dihapus; maksimum 255 karakter sesuai model backend. |
-| `content` | String | Wajib setelah spasi tepi dipangkas dan tag HTML dihapus. Tidak ada batas panjang tambahan yang ditetapkan backend; jangan menyalin batas lama form Pengalaman. |
-| `category` | String enum | Salah satu `ai`, `dsa`, `web-development`, `career`, `personal`; default backend `ai`. UI menampilkan label yang mudah dibaca dan mengirim nilai enum. |
-| `picture_link` | URL nullable/opsional | Boleh kosong atau null. Jika diisi harus berupa URL valid. Ini tautan gambar, bukan upload file. |
-| `created_at` | Timestamp | Diisi server; read-only. |
-| `star_count` | Integer | Dihitung server; read-only. |
-| `is_starred` | Boolean | Status star pengguna yang mengirim request menurut autentikasi backend; read-only. Untuk pengguna anonim, backend mengembalikan `false`. |
+| `id` | `int?` | ID integer ditetapkan server; jangan kirim saat POST. |
+| `title` | `String` | Wajib; backend membuang tag HTML, memangkas spasi, dan menolak nilai kosong. Maksimum 255 karakter dari model backend. |
+| `content` | `String` | Wajib; backend membuang tag HTML, memangkas spasi, dan menolak nilai kosong. Tidak ada batas maksimum tambahan dari backend yang perlu dibuat-buat di client. |
+| `category` | `String` | Pilihan `ai`, `dsa`, `web-development`, `career`, `personal`; default `ai`. |
+| `picture_link` | `String?` | Opsional/null; jika diberikan harus URL valid. Ini URL gambar, bukan file upload. |
+| `created_at` | `DateTime?` | Ditetapkan server; tidak dikirim saat POST. |
+| `star_count` | `int` | Dihitung server; default pembacaan `0`; bukan input POST. |
+| `is_starred` | `bool` | Dihitung server; default pembacaan `false`; bukan input POST. |
 
-Backend menghapus tag HTML dari `title` dan `content`, lalu memeriksa agar nilainya tidak kosong setelah trim. Aplikasi menggunakan input teks biasa dan menampilkan nilai sebagai teks, bukan merender konten sebagai HTML.
+Aplikasi menampilkan `title` dan `content` sebagai teks, bukan HTML. Response BlogPost tidak memuat identitas pemberi star; daftar dan detail tugas ini tidak menampilkan identitas tersebut.
 
-Response BlogPost tidak memuat identitas pengguna yang memberi star. Jangan menampilkan atau mengasumsikan adanya daftar nama pemberi star.
+### 2.2 Endpoint dan autentikasi
 
-## 3. Endpoint DRF yang digunakan
+Semua path berada di bawah `<API_BASE_URL>/api/v1/`. `API_BASE_URL` adalah origin/base backend tanpa suffix `/api/v1`.
 
-Semua path berada di bawah `<BASE_URL>/api/v1/`. Request/response memakai JSON. Endpoint koleksi mengembalikan array JSON langsung (bukan objek `results`) dan tidak memakai pagination.
-
-| Tujuan | Method dan path | Akses/hasil |
+| Kegunaan | Method/path | Kontrak |
 |---|---|---|
-| Daftar dan pencarian | `GET /blog-posts/?title=<query>` | Publik; array diurutkan `title`, lalu `id`. Query `title` opsional, dipangkas dan dicari sebagai substring case-insensitive. |
-| Detail | `GET /blog-posts/<id>/` | Publik; satu BlogPost atau `404`. ID integer. |
-| Buat | `POST /blog-posts/` | Superuser; session authentication dan CSRF; sukses `201`. |
-| Edit penuh | `PUT /blog-posts/<id>/` | Superuser atau anggota grup persis `Editor`; session + CSRF; semua field input yang ingin dipertahankan harus dikirim. |
-| Edit sebagian | `PATCH /blog-posts/<id>/` | Superuser atau anggota grup persis `Editor`; session + CSRF; kirim hanya field yang diubah. |
-| Hapus | `DELETE /blog-posts/<id>/` | Superuser; session + CSRF; sukses `204 No Content`. |
-| Toggle star | `POST /blog-post/<id>/star/` | Pengguna dengan session terautentikasi dan CSRF; sukses mengembalikan BlogPost yang diperbarui. Path star memakai `blog-post/` tunggal. |
+| Daftar | `GET /blog-posts/` | Publik; mengembalikan array JSON langsung, bukan objek `results`; urutan backend `title`, lalu `id`; tidak dipaginasi. |
+| Detail | `GET /blog-posts/<id>/` | Publik; `id` integer; mengembalikan satu objek BlogPost. |
+| Buat | `POST /blog-posts/` | Request JSON berisi `title`, `content`, `category`, `picture_link` (opsional). Berhasil dengan `201 Created` dan objek hasil server. Memerlukan token valid dan izin create superuser. |
 
-Star adalah operasi **toggle**, bukan operasi set eksplisit. Request sukses pertama menambah star bila belum ada atau menghapusnya bila sudah ada. Jangan mengulang otomatis POST setelah timeout/error karena request pertama mungkin telah berhasil di server.
+Backend saat ini menempatkan `TokenAuthentication` pada konfigurasi autentikasi global dan view BlogPost tidak menggantinya dengan kelas autentikasi session-only. Karena itu, request POST mobile harus benar-benar menyertakan:
 
-### 3.1 Prasyarat autentikasi mutasi
+```http
+Authorization: Token <key>
+Content-Type: application/json
+Accept: application/json
+```
 
-View BlogPost dan star secara eksplisit hanya menggunakan `SessionAuthentication`. Session auth pada request yang mengubah data memerlukan CSRF. Token dari `POST /auth/token/` tidak diterima oleh view-view tersebut.
+Mendapatkan token berarti pengguna terautentikasi, tetapi tidak otomatis berarti pengguna berhak membuat post: permission backend membatasi `POST` koleksi kepada superuser. Untuk pengguna yang terautentikasi tetapi tidak berhak, tangani `403 Forbidden` sebagai penolakan izin dan jangan menghapus token.
 
-Spesifikasi mengasumsikan operasi tulis/star dapat diaktifkan hanya setelah aplikasi memiliki mekanisme session + CSRF yang sah dan menyertakan cookie/header yang dibutuhkan. Mekanisme memperoleh, menyimpan, memperbarui, atau mengakhiri session tidak termasuk dalam fitur BlogPost ini. Sampai prasyarat tersebut dipenuhi:
+Contoh body create:
 
-- fitur baca daftar dan detail tetap dapat digunakan publik;
-- UI tidak boleh menjanjikan create/edit/delete/star yang tidak dapat diautentikasi;
-- jangan mengirim token DRF seolah-olah token itu memberi akses ke mutasi BlogPost;
-- server tetap menjadi otoritas akhir izin; tangani penolakan autentikasi/permission dengan pesan yang jelas.
+```json
+{
+  "title": "Judul tulisan",
+  "content": "Isi tulisan",
+  "category": "web-development",
+  "picture_link": "https://example.com/blog.png"
+}
+```
 
-Backend tidak menyediakan endpoint di kontrak ini untuk mengetahui role pengguna mobile. Jika status superuser/Editor tidak diketahui aplikasi, kontrol edit/hapus tidak boleh ditampilkan sebagai hak yang sudah terverifikasi. Permintaan yang ditolak server tidak boleh mengubah data yang ditampilkan seolah-olah mutasi sukses.
+Jangan sertakan `id`, `created_at`, `star_count`, atau `is_starred` pada body create. Bila URL gambar tidak diisi, field dapat dihilangkan atau dikirim null/string kosong sesuai representasi model dan validasi serializer.
 
-## 4. Navigasi dan struktur halaman
+## 3. Model JSON dan code generation
 
-### 4.1 Akses dari halaman utama dan drawer
+### 3.1 Persyaratan model
 
-- Ganti item **Pengalaman** pada kisi menu utama dengan kartu **Blog**.
-- Ganti opsi **Pengalaman** pada drawer dengan **Blog**.
-- Keduanya membuka halaman daftar BlogPost menggunakan navigasi halaman yang konsisten dengan alur Project.
-- Jika halaman daftar Blog sudah terbuka, memilih Blog dari drawer tidak menumpuk salinan halaman daftar yang tidak diperlukan.
-- Opsi Home dan Add Project tetap tersedia dan mempertahankan perilakunya. Dari halaman Blog, Home kembali ke halaman utama; tombol kembali perangkat/browser kembali ke halaman sebelumnya.
-- Jangan mengubah kartu Lihat Proyek, Tambah Proyek, Logout, atau alur Project sebagai bagian dari penggantian ini.
+Buat atau lengkapi `lib/models/blog_post.dart` sebagai model yang cocok dengan `BlogPostSerializer` DRF:
 
-### 4.2 Halaman daftar Blog
+- gunakan `@JsonSerializable(fieldRename: FieldRename.snake)`;
+- gunakan `part 'blog_post.g.dart';` dan factory `fromJson` serta `toJson` yang dihasilkan;
+- gunakan `@JsonKey(includeToJson: false)` untuk `id` yang ditetapkan server;
+- jangan serialize field server-only (`createdAt`, `starCount`, `isStarred`) ke body create;
+- berikan nilai default yang sesuai untuk field response opsional/defaultable: `category` = `ai`, `starCount` = `0`, `isStarred` = `false`; representasikan `pictureLink` dan `createdAt` sebagai nullable bila tidak ada;
+- pertahankan tipe ID sebagai integer, timestamp sebagai `DateTime?`, dan kategori sesuai enum backend.
 
-Halaman daftar mengambil data dari `GET /api/v1/blog-posts/`. Tampilkan setiap post sebagai kartu/list item yang sekurang-kurangnya memuat:
+Saat ini `lib/models/blog_post.dart` sudah ada dengan anotasi, field dasar, nilai default, dan pengecualian serialization pada field server-owned. Periksa kesesuaiannya dengan kontrak di atas; jangan menganggapnya lolos tanpa menjalankan generator dan memverifikasi hasilnya.
+
+### 3.2 File generated
+
+Jalankan dari root aplikasi:
+
+```sh
+dart run build_runner build --delete-conflicting-outputs
+```
+
+Berkas `lib/models/blog_post.g.dart` harus terbentuk dan dapat digunakan oleh aplikasi. Berkas `*.g.dart`:
+
+- tetap dikecualikan dari Git melalui `.gitignore`;
+- dikecualikan dari static analysis melalui `analyzer.exclude` pada `analysis_options.yaml`.
+
+`.gitignore` saat ini sudah mencakup `*.g.dart`. `analysis_options.yaml` yang diperiksa belum mengecualikan file tersebut; tambahkan pola yang sesuai, misalnya `**/*.g.dart`, tanpa mengecualikan source model.
+
+## 4. Integrasi `ApiClient` (GET dan POST)
+
+Perluas `lib/services/api_client.dart` dengan metode publik bertipe untuk BlogPost:
+
+- GET daftar `GET /api/v1/blog-posts/`, mem-parsing array JSON menjadi `List<BlogPost>`;
+- GET detail `GET /api/v1/blog-posts/<id>/`, mem-parsing objek menjadi `BlogPost`;
+- POST `POST /api/v1/blog-posts/`, menerima model atau field writable dan mengembalikan BlogPost dari response `201`.
+
+Untuk POST:
+
+- baca token dari `AuthState`/pemanggil dan kirim `Authorization: Token <key>`;
+- kirim `Accept: application/json`, `Content-Type: application/json`, dan JSON dengan field writable saja;
+- gunakan `ApiException` untuk response non-2xx sesuai pola client yang ada;
+- jangan mengasumsikan token yang hanya tersedia di `AuthState` otomatis ditambahkan oleh header helper. Tambahkan token secara eksplisit pada request BlogPost;
+- tes request dengan HTTP client tiruan agar method, path, header, body, status handling, dan parsing dapat diverifikasi.
+
+Client saat ini sudah memiliki metode GET list/detail dan create BlogPost. Namun `createBlogPost()` masih menggunakan `_projectHeaders(write: true)`, yaitu helper session/CSRF yang tidak membaca token `AuthState`; perilaku itu belum memenuhi target POST Token di atas dan harus direfaktor untuk tugas ini.
+
+## 5. Layar daftar BlogPost
+
+Buat layar daftar di `lib/screens/` dan hubungkan ke GET BlogPost.
+
+- Inisialisasi `Future<List<BlogPost>>` di dalam `initState()`; jangan membuat Future baru pada setiap pemanggilan `build()`.
+- Gunakan `FutureBuilder` untuk memetakan status Future.
+- Bungkus daftar dengan `RefreshIndicator`; aksi refresh meminta ulang daftar dan menampilkan hasil/error terbaru.
+- Tampilkan keadaan loading yang jelas.
+- Jika request gagal, tampilkan pesan error yang dapat dipahami dan tombol **Retry** yang memulai request baru.
+- Jika response berupa array kosong, tampilkan empty state yang jelas.
+- Jika ada item, tampilkan informasi yang cukup untuk mengenalinya, sekurang-kurangnya judul dan kategori; gambar opsional dan tanggal dapat ditampilkan jika tersedia.
+- Ketukan pada item membuka layar detail khusus untuk item itu.
+- GET daftar bersifat publik; jangan meminta login untuk membaca.
+
+Endpoint mengembalikan array langsung tanpa pagination dan diurutkan berdasarkan judul lalu ID. Jangan mengasumsikan bentuk `{ "results": [...] }` atau urutan kronologis terbaru.
+
+## 6. Layar detail
+
+Buat layar detail BlogPost khusus di `lib/screens/` yang dibuka saat item daftar diketuk. Layar menampilkan seluruh field entri yang tersedia dan relevan:
 
 - judul;
-- kategori dengan label yang mudah dibaca;
-- tanggal pembuatan yang diformat agar mudah dibaca;
-- gambar dari `picture_link` bila tersedia, dengan tata letak pengganti yang wajar bila kosong atau gagal dimuat;
-- cuplikan isi yang dipotong untuk menjaga daftar tetap ringkas;
-- jumlah star dan status star pengguna bila data tersedia dari response.
-
-Memilih item membuka halaman detail untuk BlogPost tersebut. Pencarian judul mengirim query opsional `title` ke endpoint daftar; trim input kosong dan tampilkan daftar biasa tanpa query. Karena backend mengurutkan berdasarkan judul lalu ID, jangan mengasumsikan urutan terbaru. Jangan menambahkan pagination klien/server yang tidak didukung kontrak ini.
-
-Halaman daftar menyediakan:
-
-- indikator loading selama pengambilan data;
-- keadaan kosong dengan pesan bahwa belum ada BlogPost yang cocok (termasuk saat hasil pencarian kosong);
-- keadaan error dengan pesan yang dapat dipahami serta aksi coba lagi;
-- pull-to-refresh untuk mengambil ulang daftar;
-- perilaku pencarian yang tetap memungkinkan pengguna menghapus query dan kembali ke daftar penuh.
-
-Request baru untuk query terbaru harus menentukan hasil yang ditampilkan; hasil request pencarian yang lebih lama tidak boleh menimpa hasil query yang lebih baru.
-
-### 4.3 Halaman detail BlogPost
-
-Halaman detail menampilkan:
-
-- judul;
+- isi lengkap;
 - kategori;
-- tanggal pembuatan dari server;
-- gambar jika `picture_link` tersedia;
-- konten penuh;
-- `star_count` dan `is_starred` dari response.
+- URL gambar bila ada, dengan fallback jika kosong/gagal dimuat;
+- waktu pembuatan jika ada;
+- jumlah/status star sebagai data response read-only, tanpa aksi toggle dalam scope minimum ini.
 
-Detail dapat menggunakan data item daftar untuk tampilan awal, tetapi harus menangani loading/error bila mengambil detail dari `GET /api/v1/blog-posts/<id>/`. Tombol kembali membawa pengguna ke daftar dan mempertahankan konteks pencarian/posisi daftar bila memungkinkan.
+Tombol kembali kembali ke daftar. Detail dapat menerima model yang dipilih dari daftar dan/atau memuat ulang melalui GET detail; kedua cara harus menangani error dengan baik.
 
-Tampilkan kontrol edit/hapus hanya bagi pengguna yang diketahui memiliki izin sesuai kontrak backend. Star hanya dapat dilakukan bila session yang memenuhi syarat tersedia; untuk pengguna tanpa session, status dapat dibaca tetapi tidak dapat diubah.
+## 7. Navigasi ke daftar
 
-## 5. Formulir create dan edit
+Hubungkan **List Screen** BlogPost:
 
-Create dan edit menggunakan halaman formulir BlogPost. Form mengikuti pola visual serta navigasi aplikasi mobile yang sudah ada, menggunakan layout yang dapat digulir pada layar sempit atau saat keyboard tampil.
+- ke kartu aksi yang menggantikan fitur Pengalaman pada halaman utama;
+- ke opsi BlogPost/Blog pada `LeftDrawer`.
 
-| Input | Jenis kontrol | Wajib | Validasi/perilaku |
-|---|---|---:|---|
-| Judul | Teks satu baris | Ya | Trim tepi; tidak kosong; maksimum 255 karakter. Tolak input hanya-spasi. |
-| Isi | Teks beberapa baris | Ya | Trim tepi; tidak kosong. Tidak menetapkan batas karakter klien yang tidak ada di kontrak backend. |
-| Kategori | Dropdown/pemilih | Ya | Hanya enum backend; nilai awal `ai` untuk post baru. |
-| Tautan gambar | Teks satu baris | Tidak | Kosong diperbolehkan; bila diisi harus URL valid. Tidak ada pemilih file atau multipart upload. |
+Kedua entry point membuka daftar, bukan langsung membuka form create. Pertahankan navigasi Home dan Tambah Proyek. Hindari menumpuk salinan daftar yang tidak perlu bila entry point dipilih saat daftar sudah terbuka.
 
-Form edit mengisi nilai saat ini. Simpan perubahan dengan `PATCH /blog-posts/<id>/` dan kirim hanya field yang berubah. Jika implementasi memilih `PUT`, semua field writable yang ingin dipertahankan wajib disertakan. Jangan mengirim atau mengedit `id`, `created_at`, `star_count`, atau `is_starred` sebagai field writable.
+## 8. Form create dengan autentikasi
 
-### 5.1 Submit dan hasil operasi
+Refactor `lib/screens/blog_post_form.dart` agar menyimpan post melalui API, bukan hanya menampilkan dialog ringkasan lokal.
 
-- Sebelum request, jalankan validasi field dan tampilkan pesan pada field terkait.
-- Buat post memakai `POST /blog-posts/`; edit memakai `PATCH` seperti di atas.
-- Mutasi hanya dicoba jika prasyarat session + CSRF tersedia dan pengguna memiliki izin yang diperlukan.
-- Tampilkan loading pada tombol/form dan cegah submit ganda selama request aktif.
-- Setelah sukses, gunakan objek server hasil response, tutup form/kembali ke detail, dan perbarui daftar/detail agar data baru tercermin.
-- Jika validasi/server/auth/network gagal, tampilkan error yang sesuai, pertahankan isi form, dan jangan menganggap data tersimpan.
-- Response validasi `400` dipetakan ke field bila tersedia; penolakan permission/session ditampilkan sebagai masalah akses/autentikasi, bukan kesalahan validasi input.
+### 8.1 Login dan akses form
 
-## 6. Edit, hapus, dan star
+- Saat form dibuka dari entry point create, panggil `ensureLoggedIn(context)`; bila login dibatalkan/tidak berhasil, jangan membuka form.
+- Saat tombol **Simpan** ditekan, validasi form terlebih dahulu, kemudian panggil kembali `ensureLoggedIn(context)` sebelum request agar token masih tersedia.
+- Ambil token terkini dari `AuthState` dan teruskan ke metode POST; jangan membaca/menyimpan salinan token lama yang bisa kedaluwarsa.
+- Login guard memastikan ada token tersimpan, tetapi permission backend tetap otoritatif: POST create memerlukan akun superuser.
 
-### 6.1 Edit
+### 8.2 Input dan validasi
 
-- Hanya superuser atau anggota grup `Editor` yang dapat mengedit.
-- Gunakan `PATCH` untuk field yang berubah.
-- Setelah response sukses, perbarui detail dan item daftar dari objek response.
-- Jika request gagal, pertahankan data lama dan tampilkan error.
+| Field | Wajib | Aturan |
+|---|---:|---|
+| Judul | Ya | Trim; tidak kosong; maksimum 255 karakter. |
+| Isi | Ya | Trim; tidak kosong; jangan menambahkan batas karakter yang tidak ditetapkan backend. |
+| Kategori | Ya | Salah satu kategori backend: `ai`, `dsa`, `web-development`, `career`, `personal`; default `ai`. |
+| URL gambar | Tidak | Kosong/null diperbolehkan; bila diisi harus URL valid. Tidak ada upload file. |
 
-### 6.2 Hapus
+Saat Save ditekan, jalankan validasi form terlebih dahulu. Input tidak valid harus menampilkan pesan pada field terkait dan tidak mengirim request.
 
-- Hanya superuser yang dapat menghapus.
-- Sebelum request, tampilkan dialog konfirmasi yang menyebut post yang akan dihapus.
-- Hanya setelah `DELETE` sukses (`204 No Content`) hapus item dari daftar dan keluar dari halaman detail bila terbuka.
-- Jangan decode body JSON untuk `204`.
-- Jika request gagal, pertahankan item/post pada UI dan tampilkan error.
+### 8.3 Pengiriman dan penanganan hasil
 
-### 6.3 Star/unstar
+- Tampilkan loading/nonaktifkan Save saat POST berlangsung untuk mencegah pengiriman ganda.
+- Pada sukses `201`, gunakan objek response server, tampilkan konfirmasi, lalu izinkan kembali ke daftar atau minta daftar dimuat ulang agar post baru langsung terlihat.
+- Tangani `ApiException` dengan SnackBar/pesan yang sesuai.
+- Pada `401 Unauthorized`, hapus token/sesi lokal melalui `AuthState.logout()` (termasuk bila logout server gagal) lalu minta login kembali melalui `ensureLoggedIn(context)` jika halaman masih aktif.
+- Pada `403 Forbidden`, jelaskan bahwa pengguna terautentikasi tetapi tidak memiliki izin membuat post; jangan menghapus token atau menyatakan login gagal.
+- Pada validasi `400` atau gangguan jaringan/server lain, tampilkan error, pertahankan input agar dapat diperbaiki/dikirim ulang, dan jangan tampilkan konfirmasi sukses.
+- Pastikan cek `mounted` dilakukan setelah operasi async sebelum memakai `BuildContext` atau memperbarui UI.
 
-- Endpoint aktual: `POST /api/v1/blog-post/<id>/star/` (path `blog-post` tunggal).
-- Hanya aktif jika session + CSRF tersedia; satu tap memicu satu request.
-- Nonaktifkan kontrol selama request berlangsung agar tap tidak mengirim toggle ganda.
-- Perbarui jumlah/status hanya berdasarkan response sukses server.
-- Jika gagal, pertahankan nilai sebelum request dan tampilkan error. Jangan melakukan retry otomatis pada toggle.
+Form saat ini telah menyediakan input dan validasi awal tetapi tombol Save hanya menampilkan dialog ringkasan. Form belum mengirim POST atau mensyaratkan `ensureLoggedIn`; ini adalah gap yang harus ditutup.
 
-## 7. Error dan kasus tepi
+## 9. CI/CD
 
-- `400 Bad Request`: tampilkan validasi yang dikembalikan server; jangan menganggap title/content telah disimpan.
-- `401`/`403`: session tidak tersedia/tidak valid, CSRF gagal, atau role tidak berhak. Beri penjelasan yang sesuai dan pertahankan data lokal/form.
-- `404`: post tidak ditemukan atau sudah dihapus; berikan jalur kembali ke daftar dan muat ulang bila relevan.
-- `5xx`, timeout, atau gangguan jaringan: tampilkan error dan aksi retry yang aman. Untuk operasi toggle star, jangan mengirim ulang otomatis karena hasil request mungkin ambigu.
-- URL gambar kosong, tidak valid, atau gagal dimuat tidak boleh merusak layout atau menghalangi pembacaan teks.
-- Timestamp dibaca sebagai waktu dari server dan diformat untuk tampilan lokal; jangan menggunakan tanggal lokal perangkat sebagai pengganti `created_at`.
-- List adalah array langsung. Decoder tidak boleh mengharapkan pembungkus `results`.
+Workflow `.github/workflows/main.yaml` harus menggunakan `VeryGoodOpenSource/very_good_workflows` untuk job Flutter dan membangun APK Android release. Build artifact harus diunggah dengan nama tepat `app-release-apk` dan mengandung `app-release.apk` yang dapat diunduh dari workflow run GitHub Actions.
 
-## 8. Panduan implementasi
+Checklist verifikasi:
 
-Berkas berikut kemungkinan perlu disentuh saat spesifikasi diimplementasikan; daftar ini bukan bukti bahwa perubahan sudah dibuat:
+- workflow berjalan sukses pada GitHub untuk commit/branch yang relevan;
+- job reusable `very_good_workflows` sukses;
+- job build APK release sukses;
+- artifact `app-release-apk` muncul dan dapat diunduh;
+- bila CI menggunakan `API_BASE_URL`, secret/variable production disetel dengan aman dan tidak dicantumkan sebagai kredensial di source.
 
-- `lib/models/blog_post.dart` (dan serialisasi yang diperlukan) — model BlogPost serta pemetaan nama field snake_case.
-- `lib/services/api_client.dart` — operasi daftar/search, detail, create, patch, delete, dan star BlogPost; gunakan session/CSRF sesuai dukungan klien yang benar-benar tersedia.
-- `lib/screens/blog_list_screen.dart` — daftar, pencarian, refresh, loading/error/empty.
-- `lib/screens/blog_detail_screen.dart` — detail, star, serta aksi yang diizinkan.
-- `lib/screens/blog_post_form.dart` — create/edit dan validasi.
-- `lib/screens/menu.dart` dan `lib/widgets/project_card.dart` — ganti target kartu Pengalaman menjadi Blog tanpa mengubah aksi lain.
-- `lib/widgets/left_drawer.dart`, `lib/screens/project_form.dart`, dan `lib/screens/project_list_screen.dart` — ganti callback/opsi drawer Pengalaman menjadi Blog sambil mempertahankan Home dan Add Project.
-- `test/` — pengujian model/API, validasi form, daftar/detail, izin/interaksi, state error, dan navigasi.
+Workflow saat ini sudah merujuk reusable workflow `very_good_workflows`, menjalankan build_runner, membangun release APK, dan mengunggah artifact bernama `app-release-apk`. Keberadaan konfigurasi tersebut bukan bukti bahwa workflow terbaru sudah berhasil; verifikasi keberhasilan dan unduhan harus dilakukan pada GitHub.
 
-Sesuaikan nama file/kelas dengan konvensi repository saat implementasi. Perubahan integrasi session/CSRF yang belum tersedia harus direncanakan terpisah dan tidak boleh disamarkan sebagai dukungan token.
+## 10. README, disclosure, dan repositori
 
-## 9. Kriteria penerimaan
+Perbarui `README.md` untuk tugas ini.
 
-### Navigasi
+### 10.1 Badge dan setup
 
-- [ ] Kartu utama menampilkan Blog sebagai pengganti Pengalaman dan membuka daftar BlogPost.
-- [ ] Drawer menampilkan Blog sebagai pengganti Pengalaman dan membuka daftar tanpa menumpuk route duplikat.
-- [ ] Home, Add Project, Lihat Proyek, Tambah Proyek, dan Logout tetap berfungsi seperti sebelumnya.
-- [ ] Tombol kembali dari detail/form kembali ke konteks Blog sebelumnya.
+- Letakkan badge status workflow CI GitHub Actions di bagian atas README, tertaut ke workflow pada repositori mobile publik.
+- Berikan langkah setup yang dapat diikuti: instal dependency dengan `flutter pub get`, jalankan code generation dengan perintah pada bagian 3, lalu cara menjalankan/build aplikasi.
+- Jelaskan cara mengatur `--dart-define=API_BASE_URL=<URL_API>`; nilai harus berupa base URL backend tanpa `/api/v1` di akhir karena client menambahkan path API.
+- Sertakan tautan repository backend Django: `https://github.com/victorimans/myportofolio`.
+- Sertakan URL API yang sudah dideploy agar asisten dosen dapat menguji integrasi end-to-end. URL tersebut belum ditemukan dalam dokumentasi yang diperiksa; gunakan placeholder `<URL API production>` sampai alamat yang benar diberikan. Jangan mengarang alamat atau menyamakan URL repository dengan URL API.
 
-### Baca dan cari
+Contoh bentuk perintah (ganti placeholder dengan URL lingkungan yang benar):
 
-- [ ] Daftar membaca array langsung dari endpoint BlogPost dan memetakan integer ID serta seluruh field response.
-- [ ] Daftar menampilkan judul, kategori, tanggal, gambar opsional, cuplikan isi, dan informasi star.
-- [ ] Pencarian mengirim query `title`; query kosong memuat daftar penuh; hasil query lama tidak mengganti hasil terbaru.
-- [ ] Detail menampilkan konten lengkap dan semua field publik tanpa identitas pemberi star.
-- [ ] Loading, error/retry, empty, refresh, dan URL gambar gagal ditangani.
-- [ ] Urutan daftar mengikuti backend (title lalu ID); tidak ada asumsi pagination atau urutan terbaru.
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run --dart-define=API_BASE_URL=<URL_API>
+```
 
-### Tulis dan izin
+### 10.2 Refleksi dan AI disclosure
 
-- [ ] Form create/edit memvalidasi title, content, kategori, dan URL gambar sesuai kontrak.
-- [ ] Create mengirim field writable dan menggunakan response server setelah sukses.
-- [ ] Edit menggunakan PATCH untuk perubahan parsial; PUT, bila dipilih, menyertakan semua field writable yang perlu dipertahankan.
-- [ ] `id`, `created_at`, dan nilai star tidak dapat diedit.
-- [ ] Hapus meminta konfirmasi dan memperbarui UI hanya setelah sukses.
-- [ ] Star memakai path singular yang tepat, satu POST per aksi, dan memperbarui state hanya dari response sukses.
-- [ ] Operasi mutasi tidak mengandalkan token DRF saja; sampai session + CSRF tersedia, UI tidak menjanjikan bahwa operasi tersebut dapat dilakukan.
-- [ ] Kegagalan validasi, permission, autentikasi, atau jaringan mempertahankan data dan menampilkan error yang sesuai.
+- README harus memuat jawaban untuk semua pertanyaan reflektif yang diminta instruksi resmi tugas.
+- Prompt pertanyaan reflektif belum disertakan pada bahan spesifikasi ini. Tambahkan placeholder dan lengkapi setelah pertanyaan resmi tersedia; jangan mengarang prompt atau jawaban.
+- Tambahkan AI disclosure yang akurat tentang bantuan AI pada model/API/UI/dokumentasi yang benar-benar digunakan. Mahasiswa meninjau dan bertanggung jawab atas jawaban serta kode final.
 
-### Verifikasi
+README saat ini sudah memiliki jawaban dan AI disclosure untuk Tugas 7 dan Tugas 8, tetapi belum memiliki setup khusus BlogPost, badge CI, link deployment API, atau prompt refleksi untuk tugas ini. Jangan menghapus materi tugas sebelumnya yang masih diperlukan.
 
-- [ ] Tambahkan test untuk serialisasi/model, permintaan API dan status response, validasi form, daftar/detail, role/error, star toggle, delete, serta navigasi.
-- [ ] Jalankan test dan `flutter analyze`; catat hasil hanya setelah benar-benar dijalankan.
+### 10.3 Commit dan publikasi
+
+Commit dan push hasil tugas ke repository GitHub publik yang sama dengan Assignment 8. Remote mobile yang ditemukan adalah `https://github.com/victorimans/myportofolio_mobile`; pastikan repository dan branch tujuan sesuai instruksi kuliah sebelum publikasi. Commit/push adalah langkah yang dilakukan pemilik repository, bukan bagian yang diklaim selesai oleh dokumen ini.
+
+## 11. Baseline implementasi yang diperiksa
+
+Baseline ini mencatat keadaan source yang ditemukan saat spesifikasi diperbarui; status runtime/CI tidak diuji melalui pemeriksaan source saja.
+
+| Area | Baseline yang ditemukan | Pekerjaan tersisa untuk scope tugas |
+|---|---|---|
+| Model | `lib/models/blog_post.dart` sudah memakai `JsonSerializable`, field snake_case, ID dan field server-only read-only, serta default kategori/star. | Verifikasi anotasi/default/type terhadap serializer; jalankan generator dan pastikan hasil konsisten. |
+| Generated code | `blog_post.g.dart` tersedia; `.gitignore` mengabaikan `*.g.dart`. | Jalankan ulang build_runner; tambahkan pengecualian `*.g.dart` ke `analysis_options.yaml` dan verifikasi analyzer. |
+| API GET/POST | `ApiClient` memiliki GET list/detail dan create scaffolding. | POST saat ini menggunakan session helper, bukan header token `AuthState`; ubah sesuai kontrak TokenAuthentication backend dan uji request. |
+| List/detail | Belum ditemukan screen daftar/detail BlogPost yang memenuhi kebutuhan tugas. | Buat kedua screen dan navigasinya. |
+| Form | `BlogPostFormPage` berisi input/validasi dasar dan dialog ringkasan. | Panggil login guard saat buka/submit, POST memakai token, serta tangani success/error. |
+| Auth state | `AuthState` menyimpan token dan memiliki `logout()`; `ensureLoggedIn` menguji status login/token. | Gunakan token terbaru saat POST; implementasikan penanganan `401` serta login ulang. |
+| CI | Workflow sudah memuat reusable workflow, build APK release, dan upload artifact dengan nama yang diminta. | Periksa workflow run di GitHub dan unduh artifact untuk membuktikan sukses. |
+| README | Berisi materi Tugas 7/8 dan disclosure sebelumnya. | Tambahkan badge, setup/codegen/API URL, refleksi tugas ini, dan disclosure yang relevan. |
+
+## 12. Checklist penerimaan minimum
+
+### Model dan code generation
+
+- [ ] Model BlogPost cocok dengan field dan tipe serializer DRF serta memakai `@JsonSerializable(fieldRename: FieldRename.snake)`.
+- [ ] ID yang dibuat server menggunakan `@JsonKey(includeToJson: false)`; field server-only tidak ikut body POST.
+- [ ] Field opsional/default memiliki nilai dan nullability yang sesuai kontrak backend.
+- [ ] `dart run build_runner build --delete-conflicting-outputs` berjalan sukses dan hasil `.g.dart` sesuai model.
+- [ ] `*.g.dart` diabaikan oleh `.gitignore` dan `analysis_options.yaml`.
+
+### GET, daftar, detail, dan navigasi
+
+- [ ] ApiClient GET list mem-parsing array JSON langsung; GET detail mem-parsing satu BlogPost.
+- [ ] List Screen memakai `FutureBuilder` dengan Future yang dibuat di `initState()`, serta `RefreshIndicator`.
+- [ ] List Screen menangani loading, error dengan tombol Retry, empty, dan daftar berisi.
+- [ ] Tap item membuka Detail Screen yang menampilkan seluruh field entri yang tersedia.
+- [ ] Kartu halaman utama dan `LeftDrawer` membuka List Screen, bukan form; fitur Project yang sudah ada tetap berfungsi.
+
+### Form dan POST terautentikasi
+
+- [ ] Form meminta autentikasi melalui `ensureLoggedIn(context)` ketika dibuka dan sebelum submit.
+- [ ] Validasi input mencegah POST bila data tidak valid.
+- [ ] POST memakai `/api/v1/blog-posts/`, JSON writable fields, dan `Authorization: Token <key>` dari token terkini di `AuthState`.
+- [ ] Akun tanpa izin create menerima pesan `403` yang jelas tanpa kehilangan token.
+- [ ] `ApiException` ditangani dengan SnackBar/error yang sesuai; `401` membersihkan sesi/token lokal dan meminta login kembali.
+- [ ] Sukses menampilkan konfirmasi dan memungkinkan kembali ke daftar atau refresh sehingga post baru terlihat.
+- [ ] Request failure mempertahankan input dan tidak menampilkan konfirmasi sukses.
+
+### CI/CD, dokumentasi, dan rilis
+
+- [ ] Workflow GitHub Actions sukses pada GitHub dan menggunakan `very_good_workflows`.
+- [ ] Workflow menghasilkan artifact `app-release-apk` berisi APK release yang dapat diunduh; verifikasi dilakukan di halaman run GitHub.
+- [ ] README memiliki badge CI di bagian atas dan instruksi setup, build_runner, serta `--dart-define=API_BASE_URL`.
+- [ ] README menautkan repository backend Django dan mencantumkan URL API production yang benar (placeholder harus diganti sebelum tugas dinyatakan lengkap).
+- [ ] README menjawab semua prompt reflektif resmi setelah prompt tersedia.
+- [ ] README memuat AI disclosure yang akurat untuk pekerjaan ini dan materi Assignment 8 yang masih relevan tetap dipertahankan.
+- [ ] Perubahan di-commit dan di-push ke repository GitHub publik yang sama dengan Assignment 8.
+
+### Kualitas
+
+- [ ] Tambahkan/selaraskan test untuk model JSON, ApiClient GET/POST (termasuk header token), list/detail, auth/error form, serta navigasi Blog.
+- [ ] Jalankan `flutter analyze` dan test yang relevan; catat atau klaim hasil hanya setelah perintah benar-benar berhasil.
