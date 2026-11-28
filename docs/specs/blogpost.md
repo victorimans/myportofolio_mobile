@@ -273,11 +273,11 @@ Baseline ini mencatat keadaan source yang ditemukan saat spesifikasi diperbarui;
 
 ### Model dan code generation
 
-- [ ] Model BlogPost cocok dengan field dan tipe serializer DRF serta memakai `@JsonSerializable(fieldRename: FieldRename.snake)`.
-- [ ] ID yang dibuat server menggunakan `@JsonKey(includeToJson: false)`; field server-only tidak ikut body POST.
-- [ ] Field opsional/default memiliki nilai dan nullability yang sesuai kontrak backend.
-- [ ] `dart run build_runner build --delete-conflicting-outputs` berjalan sukses dan hasil `.g.dart` sesuai model.
-- [ ] `*.g.dart` diabaikan oleh `.gitignore` dan `analysis_options.yaml`.
+- [x] Model BlogPost cocok dengan field dan tipe serializer DRF serta memakai `@JsonSerializable(fieldRename: FieldRename.snake)`.
+- [x] ID yang dibuat server menggunakan `@JsonKey(includeToJson: false)`; field server-only tidak ikut body POST.
+- [x] Field opsional/default memiliki nilai dan nullability yang sesuai kontrak backend.
+- [x] `dart run build_runner build --delete-conflicting-outputs` berjalan sukses dan hasil `.g.dart` sesuai model.
+- [x] `*.g.dart` diabaikan oleh `.gitignore` dan `analysis_options.yaml`.
 
 ### GET, daftar, detail, dan navigasi
 
