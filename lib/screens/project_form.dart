@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/project.dart';
-import 'package:myportofolio_mobile/screens/blog_post_form.dart';
+import 'package:myportofolio_mobile/screens/blog_post_list_screen.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
@@ -139,7 +139,7 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (context) => const BlogPostFormPage(),
+              builder: (context) => const BlogPostListScreen(),
             ),
           );
         },
