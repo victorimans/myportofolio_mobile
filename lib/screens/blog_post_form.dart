@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/blog_post.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:provider/provider.dart';
 
 class BlogPostFormPage extends StatefulWidget {
   const BlogPostFormPage({super.key});
@@ -16,6 +20,7 @@ class _BlogPostFormPageState extends State<BlogPostFormPage> {
   final _content = TextEditingController();
   final _picture = TextEditingController();
   String _category = 'ai';
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -32,38 +37,55 @@ class _BlogPostFormPageState extends State<BlogPostFormPage> {
         : null;
   }
 
-  void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final picture = _picture.text.trim();
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Ringkasan Blog Post'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Judul: ${_title.text.trim()}'),
-              const SizedBox(height: 12),
-              Text('Konten: ${_content.text.trim()}'),
-              const SizedBox(height: 12),
-              Text('Kategori: $_category'),
-              const SizedBox(height: 12),
-              Text(
-                'URL Gambar: ${picture.isEmpty ? 'Tidak dicantumkan' : picture}',
-              ),
-            ],
-          ),
+  Future<void> _save() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final loggedIn = await ensureLoggedIn(context);
+      if (!mounted || !loggedIn) return;
+      final token = context.read<AuthState>().token;
+      if (token == null) return;
+      final picture = _picture.text.trim();
+      final created = await context.read<ApiClient>().createBlogPost(
+        BlogPost(
+          title: _title.text.trim(),
+          content: _content.text.trim(),
+          category: _category,
+          pictureLink: picture.isEmpty ? null : picture,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
+        token: token,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, created);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 401) {
+        try {
+          await context.read<AuthState>().logout();
+        } catch (_) {
+          // AuthState clears the local token even if logout cannot reach the server.
+        }
+        if (!mounted) return;
+        _showError('Sesi berakhir. Silakan login kembali.');
+        await ensureLoggedIn(context);
+        return;
+      }
+      _showError(
+        error.statusCode == 403
+            ? 'Anda tidak memiliki izin membuat Blog Post.'
+            : 'Gagal menyimpan Blog Post. Silakan coba lagi.',
+      );
+    } catch (_) {
+      if (mounted) _showError('Gagal menyimpan Blog Post. Silakan coba lagi.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -93,7 +115,11 @@ class _BlogPostFormPageState extends State<BlogPostFormPage> {
             TextFormField(
               controller: _title,
               decoration: const InputDecoration(labelText: 'Judul'),
-              validator: _requiredText,
+              validator: (value) =>
+                  _requiredText(value) ??
+                  ((value?.trim().length ?? 0) > 255
+                      ? 'Judul maksimal 255 karakter.'
+                      : null),
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -144,7 +170,16 @@ class _BlogPostFormPageState extends State<BlogPostFormPage> {
               },
             ),
             const SizedBox(height: 24),
-            ElevatedButton(onPressed: _save, child: const Text('Simpan')),
+            ElevatedButton(
+              onPressed: _isSubmitting ? null : _save,
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Simpan'),
+            ),
           ],
         ),
       ),

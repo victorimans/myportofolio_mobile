@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/blog_post.dart';
 import 'package:myportofolio_mobile/screens/blog_post_detail_screen.dart';
+import 'package:myportofolio_mobile/screens/blog_post_form.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -37,7 +39,34 @@ class _BlogPostListScreenState extends State<BlogPostListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Blog Post')),
+      appBar: AppBar(
+        title: const Text('Blog Post'),
+        actions: [
+          IconButton(
+            tooltip: 'Tambah Blog Post',
+            icon: const Icon(Icons.add),
+            onPressed: () async {
+              final loggedIn = await ensureLoggedIn(context);
+              if (!context.mounted || !loggedIn) return;
+              final created = await Navigator.push<BlogPost>(
+                context,
+                MaterialPageRoute<BlogPost>(
+                  builder: (_) => const BlogPostFormPage(),
+                ),
+              );
+              if (!context.mounted || created == null) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Blog Post "${created.title}" berhasil disimpan.',
+                  ),
+                ),
+              );
+              await _reload();
+            },
+          ),
+        ],
+      ),
       drawer: LeftDrawer(
         onHomeTap: () => Navigator.popUntil(context, (route) => route.isFirst),
         onBlogPostTap: () => Navigator.pop(context),

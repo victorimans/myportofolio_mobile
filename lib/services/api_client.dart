@@ -194,10 +194,17 @@ class ApiClient {
     return _blogPostResponse(response);
   }
 
-  Future<BlogPost> createBlogPost(BlogPost post) async {
+  Future<BlogPost> createBlogPost(
+    BlogPost post, {
+    required String token,
+  }) async {
     final response = await _client.post(
       _uri('/api/v1/blog-posts/'),
-      headers: _projectHeaders(write: true),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
       body: jsonEncode(post.toJson()),
     );
     return _blogPostResponse(response);
