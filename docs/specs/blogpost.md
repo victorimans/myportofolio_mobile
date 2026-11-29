@@ -281,11 +281,11 @@ Baseline ini mencatat keadaan source yang ditemukan saat spesifikasi diperbarui;
 
 ### GET, daftar, detail, dan navigasi
 
-- [ ] ApiClient GET list mem-parsing array JSON langsung; GET detail mem-parsing satu BlogPost.
-- [ ] List Screen memakai `FutureBuilder` dengan Future yang dibuat di `initState()`, serta `RefreshIndicator`.
-- [ ] List Screen menangani loading, error dengan tombol Retry, empty, dan daftar berisi.
-- [ ] Tap item membuka Detail Screen yang menampilkan seluruh field entri yang tersedia.
-- [ ] Kartu halaman utama dan `LeftDrawer` membuka List Screen, bukan form; fitur Project yang sudah ada tetap berfungsi.
+- [x] ApiClient GET list mem-parsing array JSON langsung; GET detail mem-parsing satu BlogPost.
+- [x] List Screen memakai `FutureBuilder` dengan Future yang dibuat di `initState()`, serta `RefreshIndicator`.
+- [x] List Screen menangani loading, error dengan tombol Retry, empty, dan daftar berisi.
+- [x] Tap item membuka Detail Screen yang menampilkan seluruh field entri yang tersedia.
+- [x] Kartu halaman utama dan `LeftDrawer` membuka List Screen, bukan form; fitur Project yang sudah ada tetap berfungsi.
 
 ### Form dan POST terautentikasi
 
