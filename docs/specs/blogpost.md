@@ -289,13 +289,13 @@ Baseline ini mencatat keadaan source yang ditemukan saat spesifikasi diperbarui;
 
 ### Form dan POST terautentikasi
 
-- [ ] Form meminta autentikasi melalui `ensureLoggedIn(context)` ketika dibuka dan sebelum submit.
-- [ ] Validasi input mencegah POST bila data tidak valid.
-- [ ] POST memakai `/api/v1/blog-posts/`, JSON writable fields, dan `Authorization: Token <key>` dari token terkini di `AuthState`.
-- [ ] Akun tanpa izin create menerima pesan `403` yang jelas tanpa kehilangan token.
-- [ ] `ApiException` ditangani dengan SnackBar/error yang sesuai; `401` membersihkan sesi/token lokal dan meminta login kembali.
-- [ ] Sukses menampilkan konfirmasi dan memungkinkan kembali ke daftar atau refresh sehingga post baru terlihat.
-- [ ] Request failure mempertahankan input dan tidak menampilkan konfirmasi sukses.
+- [x] Form meminta autentikasi melalui `ensureLoggedIn(context)` ketika dibuka dan sebelum submit.
+- [x] Validasi input mencegah POST bila data tidak valid.
+- [x] POST memakai `/api/v1/blog-posts/`, JSON writable fields, dan `Authorization: Token <key>` dari token terkini di `AuthState`.
+- [x] Akun tanpa izin create menerima pesan `403` yang jelas tanpa kehilangan token.
+- [x] `ApiException` ditangani dengan SnackBar/error yang sesuai; `401` membersihkan sesi/token lokal dan meminta login kembali.
+- [x] Sukses menampilkan konfirmasi dan memungkinkan kembali ke daftar atau refresh sehingga post baru terlihat.
+- [x] Request failure mempertahankan input dan tidak menampilkan konfirmasi sukses.
 
 ### CI/CD, dokumentasi, dan rilis
 
