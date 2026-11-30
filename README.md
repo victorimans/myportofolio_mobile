@@ -97,7 +97,6 @@ AI digunakan untuk membantu memahami dan merangkum implementasi navigasi, drawer
 - [Sesi implementasi formulir Pengalaman](<docs/AI Disclosure/Tugas 8/session-ab26ab46-addf-48a9-ba59-548bb128b8e2.md>)
 
 
-
 ## Tugas 8
 ### Soal : 
 1. Jelaskan perbedaan antara Navigator.push(), Navigator.pushReplacement(), dan Navigator.pop(). Metode apa yang digunakan untuk membuka formulir dari kartu aksi? Jelaskan juga bagaimana opsi Home di drawer membawa pengguna kembali ke halaman utama.
@@ -123,4 +122,29 @@ Contohnya, warna indigo dipakai pada `AppBar` halaman formulir dan tombol Simpan
 
 Contohnya, pada formulir proyek, nama proyek yang kosong atau hanya berisi spasi ditolak karena validator memeriksa `value.trim().isEmpty`. Memilih jenis kolom atau `keyboardType` yang sesuai saja tidak cukup: pengaturan tersebut terutama membantu pengalaman memasukkan data, bukan memastikan isi memenuhi aturan aplikasi. Pengguna masih dapat menempelkan atau memasukkan nilai yang tidak sesuai, sehingga validasi tetap diperlukan.
 
+
+## AI disclosure Tugas 9
+
+AI digunakan untuk membantu meninjau implementasi BlogPost dan workflow yang sudah ada, memeriksa hasil test yang relevan, serta menyusun dan merapikan jawaban refleksi Tugas 9. AI juga membantu menambahkan instruksi setup BlogPost di README, termasuk code generation, konfigurasi `API_BASE_URL`, dan tautan repository serta deployment backend yang diberikan. Mahasiswa meninjau dan bertanggung jawab atas keakuratan jawaban serta kode final.
+
+- [Sesi implementasi formulir Blogpost](<docs/AI Disclosure/Tugas 9/session-87c26c1b-1913-4a0b-8e51-d947bd3d5889.md>)
+
+## Tugas 9
+### Soal : 
+1. Mengapa kita menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) alih-alih mengirim objek Map<String, dynamic> mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.
+
+2. Mengapa Future yang diteruskan ke FutureBuilder harus diinisialisasi di dalam initState() alih-alih langsung di dalam build(), dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null pada respons HTTP non-2xx?
+
+3. Bandingkan SessionAuthentication milik Django (dari Tutorial 04/07) dengan TokenAuthentication milik DRF (dari Tutorial 10). Mengapa myportfolio_mobile menggunakan TokenAuthentication sementara SessionAuthentication tetap diaktifkan pada backend Django?
+
+4. Jelaskan peran job build (very_good_workflows) dan build_apk dalam pipeline .github/workflows/main.yaml milikmu (termasuk pemeriksaan apa saja yang dijalankan very_good_workflows di balik layar). Mengapa berkas *.g.dart dimasukkan ke .gitignore meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?
+
+### Jawaban :
+1. `@JsonSerializable(fieldRename: FieldRename.snake)` membuat generator menghasilkan fungsi untuk membaca dan menulis JSON secara konsisten. Anotasi ini juga memetakan nama properti Dart ke nama field API berformat snake_case, misalnya `pictureLink` menjadi `picture_link`. `@JsonKey(includeToJson: false)` mencegah field yang ditetapkan server, seperti `id`, masuk ke JSON saat membuat post. Ini lebih aman daripada merakit `Map<String, dynamic>` di widget, karena pemetaan field dan aturan serialisasi terpusat pada model. Salah satu bug yang dapat dicegah adalah mengirim nama field gambar yang salah, misalnya `pictureLink` alih-alih `picture_link`, sehingga backend tidak membaca URL gambar sesuai kontrak. Pengecualian field server-only juga mencegah client mengirim `id` atau nilai star yang seharusnya ditetapkan server.
+
+2. Future daftar dibuat di `initState()` supaya pemanggilan GET tidak dibuat ulang setiap kali `build()` dipanggil. Flutter dapat membangun ulang widget karena perubahan state atau faktor UI lain; jika Future dibuat di `build()`, rebuild dapat memicu request berulang dan loading yang tidak perlu. Future baru dibuat secara eksplisit saat refresh atau Retry. `ApiClient` melempar `ApiException` untuk respons non-2xx agar kegagalan tidak disamarkan sebagai data kosong atau `null`. Exception membawa status HTTP dan pesan, sehingga UI dapat membedakan, misalnya, sesi kedaluwarsa (`401`) dari penolakan izin (`403`) dan memberi respons yang tepat.
+
+3. `SessionAuthentication` menggunakan sesi Django yang disimpan di server dan cookie sesi pada request. Untuk request yang mengubah data, mekanisme ini juga terkait perlindungan CSRF. Cara ini cocok untuk klien web yang memakai alur sesi Django. `TokenAuthentication` mengirim token secara eksplisit melalui header `Authorization: Token <key>`, sehingga cocok untuk aplikasi mobile yang menyimpan token di `AuthState` dan mengirimkannya bersama request API. Backend dapat mengaktifkan keduanya agar klien web berbasis sesi dan klien mobile berbasis token sama-sama didukung. `myportofolio_mobile` menggunakan token karena tidak bergantung pada cookie sesi browser. Token hanya mengidentifikasi pengguna; izin backend tetap berlaku, sehingga autentikasi saja tidak otomatis memberi hak membuat BlogPost.
+
+4. Job `build` memanggil reusable workflow `VeryGoodOpenSource/very_good_workflows`. Dengan konfigurasi workflow proyek ini, job memasang dependency, menjalankan `dart run build_runner build --delete-conflicting-outputs` melalui input `setup`, memeriksa format dengan `dart format`, menjalankan `flutter analyze` pada `lib` dan `test`, lalu menjalankan test serta menghitung coverage. Batas minimum coverage dikonfigurasi menjadi `0`, dan `*.g.dart` dikecualikan dari perhitungan coverage. Pemeriksaan opsional seperti Bloc lint dan cognitive complexity tidak diaktifkan di konfigurasi ini. Job `build_apk` berjalan setelah `build` sukses. Job ini memasang dependency, menjalankan code generation, membangun APK Android release, lalu mengunggah `app-release.apk` sebagai artefak bernama `app-release-apk`. File `*.g.dart` adalah output generator yang dapat dibuat ulang dari source model dan anotasi, jadi tidak perlu dipelihara dengan commit manual. CI tetap menjalankan generator sebelum analisis dan build sehingga file tersebut tersedia di lingkungan CI. File generated juga dikecualikan dari static analysis lewat `analysis_options.yaml`, tetapi tetap dipakai oleh aplikasi saat kompilasi.
 
