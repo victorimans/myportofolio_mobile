@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/blog_post_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:provider/provider.dart';
 
 class ItemCard extends StatelessWidget {
   final ItemHomepage item;
@@ -13,20 +18,39 @@ class ItemCard extends StatelessWidget {
       color: item.color,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('Kamu telah menekan tombol ${item.name}!'),
+        onTap: () async {
+          if (item.name == 'Logout') {
+            if (!context.read<AuthState>().isLoggedIn) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Silakan login terlebih dahulu.')),
+              );
+              return;
+            }
+            await context.read<AuthState>().logout();
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Logout berhasil.')));
+          } else if (item.name == 'Lihat Proyek') {
+            Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) => const ProjectListScreen(),
               ),
             );
-
-          if (item.name == 'Tambah Proyek') {
+          } else if (item.name == 'Tambah Proyek') {
+            if (!await ensureLoggedIn(context) || !context.mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute<void>(
                 builder: (context) => const ProjectFormPage(),
+              ),
+            );
+          } else if (item.name == 'Blog Post') {
+            Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) => const BlogPostListScreen(),
               ),
             );
           }
