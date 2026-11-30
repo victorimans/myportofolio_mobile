@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/models/blog_post.dart';
 import 'package:myportofolio_mobile/screens/blog_post_detail_screen.dart';
 import 'package:myportofolio_mobile/screens/blog_post_form.dart';
