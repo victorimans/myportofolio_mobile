@@ -1,6 +1,31 @@
+[![CI](https://github.com/victorimans/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/victorimans/myportofolio_mobile/actions/workflows/main.yaml)
+
 Nama : Victoriano Iman Santosa
 NPM : 2506544353
 Kelas : PBP B
+
+## Setup dan integrasi API
+
+### Prasyarat
+
+Pastikan Flutter SDK dan Dart tersedia, lalu jalankan perintah berikut dari root repository:
+
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+```
+
+Jalankan aplikasi atau buat APK release dengan base URL backend yang dapat diakses dari perangkat. Ganti `<URL_API>` dengan URL origin backend tanpa suffix `/api/v1`; aplikasi menambahkan path tersebut sendiri:
+
+```sh
+flutter run --dart-define=API_BASE_URL=https://victoriano-iman-myportofolio.pws.cs.ui.ac.id
+flutter build apk --release --dart-define=API_BASE_URL=https://victoriano-iman-myportofolio.pws.cs.ui.ac.id
+```
+
+Untuk Android Emulator, backend lokal di komputer host umumnya dapat dijangkau melalui `http://10.0.2.2:8000`. Untuk perangkat fisik atau pengujian production, gunakan URL backend yang benar dan dapat dijangkau perangkat.
+
+- Repository backend Django: [victorimans/myportofolio](https://github.com/victorimans/myportofolio)
+- URL API production untuk verifikasi end-to-end: [https://victoriano-iman-myportofolio.pws.cs.ui.ac.id/](https://victoriano-iman-myportofolio.pws.cs.ui.ac.id/). Gunakan URL base ini untuk `API_BASE_URL` (tanpa suffix `/api/v1`); aplikasi menambahkan path endpoint sendiri. URL repository backend di atas bukan URL API.
 
 ## AI disclosure Tugas 7
 
@@ -9,7 +34,7 @@ AI digunakan untuk membantu menyusun dan merapikan penjelasan jawaban. Daftar wi
 - [Sesi Menjawab Pertanyaan Tugas 7](<docs\AI Disclosure\Tugas 7\session-34e868b5-09bb-4a09-9c1d-734f1500ed4a.md>)
 
 ## Tugas 7
-# Soal : 
+### Soal : 
 1. Jelaskan apa yang dimaksud dengan widget tree pada Flutter dan bagaimana hubungan induk-anak (parent-child) bekerja antar-widget!
 
 2. Sebutkan semua widget yang kamu gunakan dalam proyek ini dan jelaskan fungsinya masing-masing!
@@ -22,7 +47,7 @@ AI digunakan untuk membantu menyusun dan merapikan penjelasan jawaban. Daftar wi
 
 6. Jelaskan konsep hot reload di Flutter dan apa perbedaannya dengan hot restart! Kapan kita tidak bisa hanya mengandalkan hot reload dan harus melakukan hot restart atau full restart?
 
-# Jawaban :
+### Jawaban :
 
 1. Widget tree adalah susunan widget yang membentuk antarmuka aplikasi Flutter. Setiap widget dapat menjadi induk (parent) bagi satu atau beberapa widget anak (child). Induk menentukan bagaimana anak disusun, diberi batasan ukuran, atau diberi gaya; anak mengisi bagian antarmuka yang ditentukan induknya. Contohnya, pada halaman ini `Scaffold` menjadi induk untuk `AppBar` dan `body`, lalu `Padding` membungkus `Column`, dan `Column` berisi widget-widget seperti `Row`, `Center`, dan `Text`. Struktur ini disusun secara deklaratif di dalam metode `build`.
 
@@ -74,7 +99,7 @@ AI digunakan untuk membantu memahami dan merangkum implementasi navigasi, drawer
 
 
 ## Tugas 8
-# Soal : 
+### Soal : 
 1. Jelaskan perbedaan antara Navigator.push(), Navigator.pushReplacement(), dan Navigator.pop(). Metode apa yang digunakan untuk membuka formulir dari kartu aksi? Jelaskan juga bagaimana opsi Home di drawer membawa pengguna kembali ke halaman utama.
 
 2. Bagaimana susunan Scaffold, AppBar, dan Drawer membantu menjaga struktur halaman tetap konsisten? Berikan satu contoh penggunaan warna tema portofolio di lebih dari satu halaman.
@@ -83,7 +108,7 @@ AI digunakan untuk membantu memahami dan merangkum implementasi navigasi, drawer
 
 4. Apa peran GlobalKey<FormState>, validator, dan validate() saat tombol Simpan ditekan? Berikan satu contoh nilai yang ditolak oleh validasi dan jelaskan mengapa memilih jenis input atau papan ketik saja belum cukup.
 
-# Jawaban :
+### Jawaban :
 1. `Navigator.push()` menambahkan halaman baru ke atas navigation stack, sehingga halaman sebelumnya tetap berada di bawahnya dan dapat dibuka kembali dengan `pop()`. `Navigator.pushReplacement()` mengganti halaman yang sedang aktif dengan halaman baru; halaman yang diganti tidak lagi menjadi tujuan saat pengguna menekan tombol kembali. `Navigator.pop()` menutup halaman paling atas dan kembali ke halaman sebelumnya.
 
 Pada kartu aksi `Tambah Proyek` dan `Pengalaman`, aplikasi menggunakan `Navigator.push()` dengan `MaterialPageRoute` untuk membuka `ProjectFormPage` atau `ExperienceFormPage`. Dengan demikian, pengguna dapat kembali ke halaman sebelumnya setelah selesai. Opsi `Home` pada drawer di halaman utama hanya menutup drawer dengan `Navigator.pop(context)`. Jika dipilih dari halaman formulir, handler-nya menggunakan `Navigator.popUntil(context, (route) => route.isFirst)` untuk menutup drawer dan menghapus halaman-halaman di atas route pertama, sehingga pengguna kembali ke halaman utama.
@@ -97,3 +122,5 @@ Contohnya, warna indigo dipakai pada `AppBar` halaman formulir dan tombol Simpan
 4. `GlobalKey<FormState>` menghubungkan widget `Form` dengan `FormState`-nya, sehingga tombol Simpan dapat meminta formulir menjalankan pemeriksaan. Setiap `validator` memeriksa nilai suatu kolom dan mengembalikan pesan kesalahan jika tidak valid, atau `null` jika valid. Pemanggilan `_formKey.currentState?.validate()` menjalankan validator-validator tersebut. Hasil `true` berarti semua pemeriksaan lolos dan proses menyimpan/ringkasan boleh dilanjutkan, sedangkan `false` membuat pesan kesalahan ditampilkan dan proses dihentikan.
 
 Contohnya, pada formulir proyek, nama proyek yang kosong atau hanya berisi spasi ditolak karena validator memeriksa `value.trim().isEmpty`. Memilih jenis kolom atau `keyboardType` yang sesuai saja tidak cukup: pengaturan tersebut terutama membantu pengalaman memasukkan data, bukan memastikan isi memenuhi aturan aplikasi. Pengguna masih dapat menempelkan atau memasukkan nilai yang tidak sesuai, sehingga validasi tetap diperlukan.
+
+
