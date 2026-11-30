@@ -39,33 +39,28 @@ class _BlogPostListScreenState extends State<BlogPostListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Blog Post'),
-        actions: [
-          IconButton(
-            tooltip: 'Tambah Blog Post',
-            icon: const Icon(Icons.add),
-            onPressed: () async {
-              final loggedIn = await ensureLoggedIn(context);
-              if (!context.mounted || !loggedIn) return;
-              final created = await Navigator.push<BlogPost>(
-                context,
-                MaterialPageRoute<BlogPost>(
-                  builder: (_) => const BlogPostFormPage(),
-                ),
-              );
-              if (!context.mounted || created == null) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Blog Post "${created.title}" berhasil disimpan.',
-                  ),
-                ),
-              );
-              await _reload();
-            },
-          ),
-        ],
+      appBar: AppBar(title: const Text('Blog Post')),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Tambah Blog Post',
+        child: const Icon(Icons.add),
+        onPressed: () async {
+          final loggedIn = await ensureLoggedIn(context);
+          if (!context.mounted || !loggedIn) return;
+          final created = await Navigator.push<BlogPost>(
+            context,
+            MaterialPageRoute<BlogPost>(
+              builder: (_) => const BlogPostFormPage(),
+            ),
+          );
+          if (!context.mounted || created == null) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Blog Post "${created.title}" berhasil disimpan.'),
+            ),
+          );
+          await _reload();
+        },
       ),
       drawer: LeftDrawer(
         onHomeTap: () => Navigator.popUntil(context, (route) => route.isFirst),
