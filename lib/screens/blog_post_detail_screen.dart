@@ -8,36 +8,76 @@ class BlogPostDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = post.pictureLink?.trim() ?? '';
+
     return Scaffold(
       appBar: AppBar(title: Text(post.title)),
-      body: SingleChildScrollView(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(post.title, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(post.category),
-            if (post.createdAt != null) Text(post.createdAt!.toIso8601String()),
-            Text(
-              '${post.starCount} star • ${post.isStarred ? 'Sudah diberi star' : 'Belum diberi star'}',
+        children: [
+          if (imageUrl.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.broken_image_outlined),
+                        Text('Gambar tidak dapat dimuat.'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            if (post.pictureLink?.trim().isNotEmpty ?? false) ...[
-              Text(post.pictureLink!),
-              Image.network(
-                post.pictureLink!,
-                height: 200,
-                fit: BoxFit.contain,
-                errorBuilder: (_, error, stackTrace) =>
-                    const Text('Gambar tidak dapat dimuat.'),
-              ),
-            ] else
-              const Text('Tidak ada gambar.'),
-            const SizedBox(height: 16),
-            Text(post.content),
           ],
-        ),
+          Text(post.title, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          _BlogPostDetail(label: 'Konten', value: post.content),
+          _BlogPostDetail(label: 'Kategori', value: post.category),
+          if (post.createdAt != null)
+            _BlogPostDetail(
+              label: 'Tanggal dibuat',
+              value: post.createdAt!.toIso8601String(),
+            ),
+          _BlogPostDetail(
+            label: 'Star',
+            value:
+                '${post.starCount} star • ${post.isStarred ? 'Sudah diberi star' : 'Belum diberi star'}',
+          ),
+          _BlogPostDetail(
+            label: 'URL Gambar',
+            value: imageUrl.isEmpty ? 'Tidak ada gambar.' : imageUrl,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BlogPostDetail extends StatelessWidget {
+  const _BlogPostDetail({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          SelectableText(value),
+        ],
       ),
     );
   }

@@ -100,13 +100,28 @@ class _BlogPostListScreenState extends State<BlogPostListScreen> {
               child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: posts.length,
-                itemBuilder: (context, index) => ListTile(
-                  title: Text(posts[index].title),
-                  subtitle: Text(posts[index].category),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => BlogPostDetailScreen(post: posts[index]),
+                itemBuilder: (context, index) => Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: ListTile(
+                    title: Text(posts[index].title),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(posts[index].category),
+                        const SizedBox(height: 4),
+                        Text(posts[index].content),
+                      ],
+                    ),
+                    isThreeLine: true,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            BlogPostDetailScreen(post: posts[index]),
+                      ),
                     ),
                   ),
                 ),

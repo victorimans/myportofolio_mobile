@@ -66,7 +66,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Alpha'), findsOneWidget);
-      expect(find.text('Full <b>plain</b> text'), findsNothing);
+      expect(find.byType(BlogPostDetailScreen), findsNothing);
+      expect(find.byType(BlogPostListScreen), findsOneWidget);
     },
   );
 
